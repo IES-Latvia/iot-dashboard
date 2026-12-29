@@ -64,8 +64,14 @@ header::before {
 #rows td,#rows th{height:38px;line-height:18px;padding:0 10px}
 #rows td:first-child,#rows th:first-child{min-width:170px}
 #rows td:nth-child(2),#rows th:nth-child(2){min-width:211px}
+.filters{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:18px}
+.filters label{display:flex;align-items:center;gap:9px;font-weight:600}
+.filters select{font-weight:400;max-width:60vw}
+button:disabled{opacity:.55;cursor:default}
 </style>
 <main><header><div><strong>LIFE LATESTadapt</strong><h1>Air &amp; soil monitoring</h1></div><div class="tools" style="align-items:center"><span id="stamp"></span><button id="refresh">↻ Refresh</button></div></header>
+<div class="filters"><label>Station <select id="station" disabled><option>Loading…</option></select></label>
+<label>Chart &amp; history <select id="detail"><option value="auto">Automatic</option><option value="raw">Full resolution</option><option value="hour">Hourly means</option><option value="day">Daily means</option></select></label></div>
 <div class="bar"><span id="status" role="status">Loading measurements…</span><div class="ranges" role="group" aria-label="Time range">
 <button id="today">Last 24 h</button><button id="week">Week</button><button id="month">Month</button><button id="custom" aria-controls="picker" aria-expanded="false">Custom range</button></div></div>
 <div id="picker" hidden><label>From<input type="date" id="from" min="2000-01-01" max="2099-12-31"></label><label>To (inclusive)<input type="date" id="to" min="2000-01-01" max="2099-12-31"></label><button id="apply">Apply</button><span id="rangeError" role="alert"></span></div>
@@ -75,12 +81,12 @@ header::before {
 <div class="grid" id="plots"></div>
 <div class="bar"><h2>Device health</h2><small>Battery and raw signal from each uplink</small></div>
 <div class="grid" id="health"></div>
-<section><div class="bar" style="margin-top:0"><h2>Measurement history</h2><div class="tools"><select id="device" aria-label="Sensor"><option value="air">Air · S31-CB</option><option value="soil" selected>Soil · SE01-NB</option></select><button id="csv" disabled>Download CSV</button></div></div><div id="rows" class="scroll"></div></section>
+<section><div class="bar" style="margin-top:0"><h2 id="historyTitle">Measurement history</h2><div class="tools"><select id="device" aria-label="Sensor"><option value="air">Air</option><option value="soil" selected>Soil</option></select><button id="csv" disabled>Download full CSV</button></div></div><div id="rows" class="scroll"></div></section>
 <p>Device timestamps shown in Riga time. A gap indicates missing measurements. Uplink times are estimated from battery readings.</p></main>
 <script>
 const WORKER_URL = 'https://lifelatestadapt-iot-api.markuss-siksna.workers.dev'
 const $=id=>document.getElementById(id), timeZone='Europe/Riga', df=new Intl.DateTimeFormat('sv-SE',{timeZone}),tf=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',second:'2-digit'}),date=t=>df.format(new Date(t)),clock=t=>tf.format(new Date(t)), keys=['air_temperature','air_humidity','soil_temperature','soil_moisture','soil_ec','dielectric_constant','battery','signal'],names=['Air temperature','Relative humidity','Soil temperature','Soil moisture','Conductivity','Dielectric constant','Battery','Signal'],units=['°C','%','°C','%','µS/cm','','V',''],colors=['#1971ba','#008a92','#bc591d','#17835a','#6a58b5','#906235'], digits=[1,1,2,2,0,1,3,0]
-let data={air:[],soil:[]},tableRows=[]
+let data={air:[],soil:[]}
 const fmt=(v,j)=>Number.isFinite(v)?v.toFixed(digits[j]):'—', source=j=>j<2?'air':'soil'
 function chart(j){
  const k=keys[j],c=colors[j],a=data[source(j)].filter(r=>Number.isFinite(r[k])),v=a.map(r=>r[k]),title='<h3><span class="dot" style="background:'+c+'"></span>'+names[j]+' '+units[j]+'</h3>'
@@ -90,7 +96,7 @@ function chart(j){
  for(let n of hi===lo?[lo]:[lo,(lo+hi)/2,hi])svg+='<path stroke="#e1eae8" stroke-dasharray="4 4" d="M54 '+y(n)+'H494"/><text x="46" y="'+(y(n)+4)+'" text-anchor="end">'+n.toFixed(digits[j]+(span<=10**(-digits[j])?1:0))+'</text>'
  // Keep extrema and endpoints in each time bin. Break paths at actual outages only.
  const points=[]
- const gap=j<2?2700000:1350000
+ const gap=detail==='day'?36*H:detail==='hour'?1.5*H:j<2?2700000:1350000
  for(let first=0;first<a.length;){
    let last=first,min=first,max=first
    if(a.length>1600){
@@ -111,17 +117,22 @@ function chart(j){
    dots+='<circle cx="'+px+'" cy="'+py+'" r="'+(a.length>400?1:a.length>50?2:3.5)+'" fill="'+c+'" data-when="'+date(t)+' '+clock(t)+'" data-value="'+fmt(v[i],j)+' '+units[j]+'"></circle>'
  }
  for(let f of end===start?[0]:[0,.25,.5,.75,1]){let t=start+(end-start)*f;svg+='<text x="'+x(t)+'" y="181" text-anchor="middle">'+(end-start>90000000?date(Math.min(t,end-1)).slice(end-start>300*D?2:5).split('-').reverse().join('/'):clock(t).slice(0,5))+'</text>'}
- return '<article>'+title+svg+'<path d="'+line+'" stroke="'+c+'" stroke-width="2.4" fill="none"/>'+dots+'</svg><small>'+a.length+' readings'+(points.length<a.length?' · Simplified chart':'')+' · Min '+fmt(lo,j)+' · Max '+fmt(hi,j)+'</small></article>'
+ return '<article>'+title+svg+'<path d="'+line+'" stroke="'+c+'" stroke-width="2.4" fill="none"/>'+dots+'</svg><small>'+a.length+(detail==='raw'?' readings':' averages')+(points.length<a.length?' · Simplified chart':'')+' · Min '+fmt(lo,j)+' · Max '+fmt(hi,j)+'</small></article>'
 }
-function table(){
- const d=$('device').value,idx=d==='air'?[0,1,6,7]:[2,3,4,5,6,7]
+function makeRows(d,records,raw){
+ const idx=raw?(d==='air'?[0,1,6,7]:[2,3,4,5,6,7]):d==='air'?[0,1]:[2,3,4,5]
  const cols=['Riga time','UTC',...idx.map(j=>(names[j]+' '+units[j]).trim())]
- const records=data[d],count=records.length
+ if(!raw)cols.push('Samples')
+ const count=records.length
  const row=i=>{
    const r=records[count-1-i]
-   return [date(r.time)+' '+clock(r.time),new Date(r.time).toISOString(),...idx.map(j=>fmt(r[keys[j]],j))]
+   return [date(r.time)+' '+clock(r.time),new Date(r.time).toISOString(),...idx.map(j=>fmt(r[keys[j]],j)),...(raw?[]:[r.n])]
  }
- tableRows={cols,row}
+ return {cols,row}
+}
+function table(){
+ const d=$('device').value,count=data[d].length
+ const {cols,row}=makeRows(d,data[d],detail==='raw')
  const box=$('rows')
  box.scrollTop=0
  const header='<thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead>'
@@ -142,9 +153,9 @@ function table(){
 }
 function draw(){
  clearTip()
- $('metrics').innerHTML=[0,1,2,3].map(j=>{let k=keys[j],r=data[source(j)].filter(r=>Number.isFinite(r[k])).at(-1);return '<article><h3>'+names[j]+'</h3><b style="color:'+colors[j]+'">'+fmt(r?.[k],j)+' <i>'+units[j]+'</i></b><small>'+(r?clock(r.time)+' · '+date(r.time):'Awaiting data')+'</small></article>'}).join('')
+ $('metrics').innerHTML=[0,1,2,3].map(j=>{let k=keys[j],r=latest[source(j)];return '<article><h3>'+names[j]+'</h3><b style="color:'+colors[j]+'">'+fmt(r?.[k],j)+' <i>'+units[j]+'</i></b><small>'+(r?clock(r.time)+' · '+date(r.time):'Awaiting data')+'</small></article>'}).join('')
  $('plots').innerHTML=[0,2,1,3,4,5].map(chart).join('')
- $('health').innerHTML=['air','soil'].map(d=>{let r=data[d].filter(x=>x.battery!=null).at(-1);return '<article class="health"><h3>'+(d==='air'?'S31-CB · Air · 5142':'SE01-NB · Soil · 0525')+'</h3><p>'+fmt(r?.battery,6)+' V &nbsp; / &nbsp; Signal '+fmt(r?.signal,7)+'</p><small>'+(r?'Latest uplink in view · '+date(r.time)+' '+clock(r.time):'No uplink in view')+'</small></article>'}).join('');table()
+ $('health').innerHTML=['air','soil'].map(d=>{let r=health[d];return '<article class="health"><h3>'+(d==='air'?'Air sensor':'Soil sensor')+'</h3><p>'+fmt(r?.battery,6)+' V &nbsp; / &nbsp; Signal '+fmt(r?.signal,7)+'</p><small>'+(r?'Latest uplink in view · '+date(r.time)+' '+clock(r.time):'No uplink in view')+'</small></article>'}).join('');table()
 }
 const params=new URLSearchParams(location.search)
 const period=['24h','week','month','custom'].includes(params.get('range'))?params.get('range'):'week'
@@ -161,49 +172,6 @@ if(custom){
    Object.assign(meta,{from:a,to:b,first:a,last:b})
  }
 }
-let stored={air:[],soil:[]}
-async function requestReadings(){
- if(meta.reason){load();return}
- const pending={air:[],soil:[]}
- const step=30*D
- const total=Math.ceil((axisEnd-axisStart)/step)
- const bar=$('progress')
- bar.hidden=false
- bar.max=total
- $('stamp').textContent=label
- $('note').textContent='Loading all measurements for the selected range…'
- async function collect(start,end){
-   const res=await fetch(WORKER_URL+'/readings?start='+start+'&end='+end,{signal:AbortSignal.timeout(20000)})
-   // Dense ranges can exceed the Worker's 5,000-row limit.
-   if(res.status===413 && end-start>60000){
-     const mid=start+Math.floor((end-start)/2)
-     await collect(start,mid)
-     await collect(mid,end)
-     return
-   }
-   if(!res.ok)throw Error('HTTP '+res.status)
-   const result=await res.json()
-   for(const sensor of ['air','soil']){
-     const rows=result[sensor]
-     if(!Array.isArray(rows))throw Error('Invalid data')
-     for(const r of rows){
-       if(!Number.isSafeInteger(r?.time)||!Object.values(r).every(Number.isFinite))throw Error('Invalid reading')
-       if(r.time>=start && r.time<end)pending[sensor].push(r)
-     }
-   }
- }
- try{
-   for(let i=0;i<total;i++){
-     $('status').textContent='Loading measurements · '+Math.floor(100*i/total)+'%'
-     const start=axisStart+i*step
-     await collect(start,Math.min(start+step,axisEnd))
-     bar.value=i+1
-   }
-   stored=pending
- }catch(e){meta.reason='Could not load the full range. '+e.message+' · Select Refresh to retry.'}
- bar.hidden=true
- load()
-}
 function rigaStart(day){
  let t=Date.parse(day+'T00:00:00Z')
  for(let i=0;i<2;i++){
@@ -212,8 +180,134 @@ function rigaStart(day){
  }
  return t
 }
-const axisStart=custom?rigaStart(meta.first):meta.start
-const axisEnd=custom?rigaStart(new Date(Date.parse(meta.last)+D).toISOString().slice(0,10)):meta.finish
+let axisStart=custom?rigaStart(meta.first):meta.start
+let axisEnd=custom?rigaStart(new Date(Date.parse(meta.last)+D).toISOString().slice(0,10)):meta.finish
+const H=3600000
+const station=params.get('station')||'main'
+const preference=['raw','hour','day'].includes(params.get('detail'))?params.get('detail'):'auto'
+const detail=preference==='auto'?(axisEnd-axisStart<=2*D?'raw':axisEnd-axisStart<=90*D+H?'hour':'day'):preference
+const mode=detail==='raw'?'raw':'hour'
+const bins=detail==='day'?'Daily means':detail==='hour'?'Hourly means':'Measurements'
+const devices=['air','soil']
+let cursor=0,busy=false,initialized=false,lastSync=0
+let stored={air:[],soil:[]},latest={},health={}
+$('detail').value=preference
+function changeSelection(){
+ const target=new URL(location.href)
+ target.searchParams.set('station',$('station').value||station)
+ target.searchParams.set('detail',$('detail').value)
+ location.assign(target.href)
+}
+$('station').onchange=$('detail').onchange=changeSelection
+async function get(path){
+ const r=await fetch(WORKER_URL+path,{signal:AbortSignal.timeout(25000)})
+ if(!r.ok)throw Object.assign(Error(r.status===429?'Read limit reached. Wait one minute and retry.':'HTTP '+r.status),{status:r.status})
+ return r.json()
+}
+async function collect(start,end,resolution,sensor='both',since=0){
+ const out={soil:[],air:[],cursor:Infinity}
+ const step=(resolution==='hour'?30:10)*D
+ const total=Math.ceil((end-start)/step)
+ const bar=$('progress')
+ bar.hidden=false;bar.max=total;bar.value=0
+ let calls=0
+ async function part(a,b){
+   if(++calls%45===0){
+     $('status').textContent='Pausing one minute for the API read limit…'
+     await new Promise(resolve=>setTimeout(resolve,61000))
+   }
+   let batch
+   try{batch=await get('/series?'+new URLSearchParams({start:a,end:b,station,sensor,mode:resolution,since}))}
+   catch(e){
+     if(e.status!==413||b-a<=H)throw e
+     const mid=a+Math.floor((b-a)/2)
+     await part(a,mid);await part(mid,b);return
+   }
+   if(!Number.isSafeInteger(batch.cursor))throw Error('Check Worker version.')
+   out.cursor=Math.min(out.cursor,batch.cursor)
+   for(const d of devices)for(const r of batch[d]){
+     if(!Number.isSafeInteger(r.time)||r.time<a||r.time>=b)throw Error('Invalid timestamp.')
+     out[d].push(r)
+   }
+ }
+ for(let i=0;i<total;i++){
+   $('status').textContent=(sensor!=='both'?'Preparing full CSV':since?'Checking for updates':'Loading measurements')+' · '+Math.floor(100*i/total)+'%'
+   const a=start+i*step
+   await part(a,Math.min(end,a+step))
+   bar.value=i+1
+ }
+ return out
+}
+function daily(hours){
+ const days=new Map()
+ for(const r of hours){
+  const day=date(r.time)
+  if(!days.has(day))days.set(day,{time:rigaStart(day),n:0})
+  const v=days.get(day)
+  v.n+=r.n
+  for(const key of keys.slice(0,6))if(Number.isFinite(r[key]))v[key]=(v[key]||0)+r[key]*r.n
+ }
+ return [...days.values()].map(v=>{
+   for(const key of keys.slice(0,6))if(key in v)v[key]/=v.n
+   return v
+ })
+}
+function unpack(s){return {time:Number(s.slice(0,13)),...JSON.parse(s.slice(13))}}
+function lock(on){
+ busy=on
+ $('csv').disabled=on||!data[$('device').value]?.length
+ $('refresh').disabled=on
+ $('device').disabled=on
+ if(!on)$('progress').hidden=true
+}
+function report(e){
+ $('status').className=''
+ $('status').textContent=e.message+(initialized?' · Keeping previous view.':' · Retry with Refresh.')
+ $('progress').hidden=true
+}
+async function requestReadings(delta=false){
+ if(busy)return
+ if(meta.reason){load();return}
+ lock(true)
+ try{
+   if(!initialized){
+    const choices=await get('/stations')
+    if(!choices.some(s=>s.id===station))throw Error('Unknown station. Open the dashboard home page.')
+    $('station').innerHTML=''
+    for(const s of choices){
+     const opt=document.createElement('option')
+     opt.value=s.id;opt.textContent=s.label
+     $('station').appendChild(opt)
+    }
+    $('station').value=station
+    $('station').disabled=false
+   }
+   const end=custom?axisEnd:Math.floor(Date.now()/60000)*60000
+   const begin=custom?axisStart:end-({'24h':1,week:7,month:30}[period])*D
+   const start=mode==='hour'?Math.floor(begin/H)*H:begin
+   const increment=delta&&initialized&&cursor>0&&end>=axisEnd&&start<axisEnd
+   const batch=await collect(start,end,mode,'both',increment?cursor:0)
+   // A previous response may have stopped mid-minute while a packet was arriving.
+   if(increment && mode==='raw' && end>axisEnd){
+     const tail=await collect(axisEnd,end,'raw')
+     for(const d of devices)batch[d].push(...tail[d])
+     batch.cursor=Math.min(batch.cursor,tail.cursor)
+   }
+   const next={air:[],soil:[]}
+   for(const d of devices){
+     const merged=new Map()
+     if(increment)for(const r of stored[d])if(r.time>=start&&r.time<end)merged.set(r.time,r)
+     for(const r of batch[d])merged.set(r.time,r)
+     next[d]=[...merged.values()].sort((a,b)=>a.time-b.time)
+   }
+   stored=next;cursor=batch.cursor;axisStart=start;axisEnd=end
+   initialized=true;lastSync=Date.now()
+   const scroll=$('rows').scrollTop
+   load()
+   if(increment){$('rows').scrollTop=scroll;$('rows').onscroll()}
+ }catch(e){report(e)}
+ finally{lock(false)}
+}
 const presets={'24h':'today',week:'week',month:'month',custom:'custom'}
 const label=custom?meta.first+' – '+meta.last:({'24h':'Last 24 hours',week:'Last 7 days',month:'Last 30 days'})[meta.period]
 $('from').value=meta.from||date(axisStart)
@@ -226,6 +320,8 @@ function navigate(range,from,to){
  setTimeout(()=>{navigating=false},30000)
  const target=new URL(location.href)
  target.search=range==='custom'?new URLSearchParams({range,from,to}).toString():range==='week'?'':'?range='+range
+ target.searchParams.set('station',station)
+ target.searchParams.set('detail',preference)
  location.assign(target.href)
 }
 function picker(open){
@@ -235,13 +331,21 @@ function picker(open){
 }
 function load(){
  for(const [key,id] of Object.entries(presets))$(id).setAttribute('aria-pressed',String(key===meta.period))
- for(const d of ['air','soil'])data[d]=stored[d].sort((a,b)=>a.time-b.time)
- const count=data.air.length+data.soil.length
+ let count=0
+ for(const d of devices){
+   const rows=stored[d]
+   data[d]=detail==='day'?daily(rows):rows
+   const last=rows.at(-1),uplink=rows.findLast(r=>mode==='raw'?r.battery!=null:r.health)
+   latest[d]=mode==='raw'||!last?last:unpack(last.latest)
+   health[d]=mode==='raw'||!uplink?uplink:unpack(uplink.health)
+   count+=rows.reduce((n,r)=>n+(r.n||1),0)
+ }
+ $('historyTitle').textContent=detail==='raw'?'Measurement history':bins+' · history'
  $('stamp').textContent=label
  $('status').textContent=count?'Stored data · '+count+' readings':'No stored readings in this period'
  $('status').className=count?'ok':''
  const windowLabel=custom?meta.first+' – '+meta.last:date(axisStart)+' '+clock(axisStart).slice(0,5)+' – '+date(axisEnd)+' '+clock(axisEnd).slice(0,5)
- $('note').textContent=windowLabel+' · Riga time'+(custom?' · CSV includes the entire selected range.':' · Refreshes every 15 min while visible')
+ $('note').textContent=windowLabel+' · Riga time · '+bins+' · Cards show latest measurements'+(custom?' · CSV includes the entire selected range.':' · Refreshes every 15 min while visible')
  if(meta.reason){
   $('status').textContent=meta.reason
   $('note').textContent='No partial results shown. Automatic refresh paused.'
@@ -250,7 +354,7 @@ function load(){
 }
 $('device').onchange=table
 for(const range of ['24h','week','month'])$(presets[range]).onclick=()=>{
- if(range===meta.period&&!meta.reason&&stored.air.length){picker(false);load();return}
+ if(range===meta.period&&!meta.reason&&initialized){picker(false);load();return}
  navigate(range)
 }
 $('custom').onclick=()=>picker($('picker').hidden)
@@ -262,10 +366,16 @@ $('apply').onclick=()=>{
  navigate('custom',a,b)
 }
 window.addEventListener('pageshow',e=>{navigating=false;if(e.persisted)load()})
-$('refresh').onclick=()=>{if(!navigating){navigating=true;location.reload()}}
-$('csv').onclick=()=>{
+$('refresh').onclick=()=>{if(!navigating)requestReadings(false)}
+$('csv').onclick=async ()=>{
+ if(busy)return
+ lock(true)
+ const before=$('status').textContent
+ try{
  const sensor=$('device').value
- const records=data[sensor]
+ const records=mode==='raw'?stored[sensor]:(await collect(axisStart,axisEnd,'raw',sensor))[sensor]
+ const tableRows=makeRows(sensor,records,true)
+ $('status').textContent=before
  if(!records.length)return
  const cell=value=>{
   const text=value==='—'?'':String(value).trim()
@@ -281,11 +391,12 @@ $('csv').onclick=()=>{
  const blob=new Blob(parts,{type:'text/csv;charset=utf-8'})
  const link=document.createElement('a')
  link.href=URL.createObjectURL(blob)
- link.download='VRI_'+sensor+'_'+(custom?meta.first:date(records[0].time))+'_to_'+(custom?meta.last:date(records.at(-1).time))+'.csv'
+ link.download='VRI_'+station+'_'+sensor+'_'+(custom?meta.first:date(records[0].time))+'_to_'+(custom?meta.last:date(records.at(-1).time))+'.csv'
  document.body.appendChild(link)
  link.click()
  link.remove()
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ }catch(e){report(e)}finally{lock(false)}
 }
 const tip=document.createElement('div')
 tip.style.cssText='position:fixed;z-index:1000;pointer-events:none;background:#142f34;color:white;border-radius:9px;padding:9px 13px;font:13px/1.6 system-ui;white-space:pre-line;box-shadow:0 4px 16px #132f3433;max-width:85vw'
@@ -352,5 +463,9 @@ window.addEventListener('blur',clearTip)
 window.addEventListener('resize',clearTip)
 
 requestReadings()
-setInterval(()=>{if(!document.hidden&&!custom&&$('picker').hidden)location.reload()},900000)
+function poll(){
+ if(!document.hidden&&!custom&&$('picker').hidden&&!busy&&Date.now()-lastSync>=899000)requestReadings(true)
+}
+setInterval(poll,900000)
+document.addEventListener('visibilitychange',poll)
 </script></html>
