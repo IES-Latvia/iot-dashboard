@@ -1,0 +1,261 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Air & soil • LIFE LATESTadapt</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#142f34;font:14px system-ui;font-variant-numeric:tabular-nums}main{max-width:1340px;margin:auto;padding:26px 4%}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{background:#103c3e;color:white;padding:25px 28px;border-radius:17px}h1{font-size:clamp(23px,3vw,34px);letter-spacing:-1px;margin:6px 0 0}strong{color:#96e6c6;font-size:12px;letter-spacing:2px}small,p{color:#526a70}small{font-size:12px}button,input,select{border:1px solid #c9d7d4;background:white;padding:9px 13px;border-radius:8px;font:inherit;color:inherit;max-width:100%}button,select{cursor:pointer}button:hover{background:#daf1e8}header button{background:#ffffff14;border-color:#ffffff44}header button:hover{background:#ffffff25}.bar{margin:17px 0}#status{background:#fff0d0;color:#754800;padding:7px 12px;border-radius:6px;font-weight:600}#status.ok{background:#d9f4e7;color:#125344}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#metrics{grid-template-columns:repeat(4,minmax(0,1fr))}article,section{background:white;border:1px solid #dfe7e5;border-radius:14px;padding:18px;min-width:0}h2{font-size:17px;letter-spacing:-.3px;margin:0}h3{font-size:14px;font-weight:550;margin:0}b{display:block;font-size:30px;font-weight:600;letter-spacing:-1px;margin:6px 0}i{font-style:normal;font-size:16px;letter-spacing:0}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}svg{display:block;width:100%;margin-top:8px}svg text{font:12px system-ui;fill:#526a70}#plots svg{cursor:crosshair;touch-action:pan-y}#plots svg:focus-visible{outline:2px solid #6255a3}#plots circle.picked{r:6;stroke:white;stroke-width:2;filter:drop-shadow(0 1px 3px #142f3477)}section{margin-top:16px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}td,th{text-align:right;border-bottom:1px solid #e8eeee;padding:10px}td:first-child,th:first-child{text-align:left}th{position:sticky;top:0;background:#edf4f1}tr:hover{background:#f4faf8}.scroll{overflow:auto;max-height:350px}.health{background:#e2eeea;border:0}p{line-height:1.55;margin:6px 0}.tools{display:flex;gap:7px;flex-wrap:wrap}#stamp{color:#d1ede9} @media(max-width:850px){#metrics{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}article,section,header{padding:13px}b{font-size:24px}main{padding:12px}.tools{gap:4px}button,input,select{padding:8px;font-size:13px}}
+header {
+  background: linear-gradient(110deg, #6255a3 0%, #6255a3 32%, #30a579 100%);
+}
+header strong { color: #fff; }
+header .tools {
+  background: rgba(15, 23, 48, .46);
+  padding: 6px;
+  border-radius: 12px;
+}
+header #stamp { color: #fff; padding-left: 8px; }
+header #stamp:empty { display: none; }
+header button { background: white; color: #443879; font-weight: 600; }
+header button:hover { background: #eae7fa; }
+@media (max-width: 700px) {
+  header { background: linear-gradient(155deg, #6255a3 42%, #30a579 100%); }
+}
+
+/* Enlarged IES mark, clipped to the banner. */
+header { position:relative; isolation:isolate; overflow:hidden; }
+header::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background: url("data:image/webp;base64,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") no-repeat;
+  background-size:clamp(420px, 46%, 580px) auto;
+  background-position:calc(59% + 28px) 61%;
+  opacity:.64;
+}
+header > div:first-child { text-shadow:0 1px 5px #23204e55; }
+@media (max-width: 900px) {
+  header::before { background-position:calc(50% + 104px) 60%; opacity:.46; }
+}
+@media (max-width: 700px) {
+  header::before { background-size:360px auto; background-position:calc(100% + 70px) 58%; opacity:.45; }
+  header::after { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(90deg, #34295955, transparent); }
+}
+.ranges{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:#e5ebe9}
+.ranges button{background:transparent;border:0;padding:8px 13px;font-weight:600}
+.ranges button:hover{background:#fff}
+.ranges button[aria-pressed=true],#apply{background:#6255a3;color:white}
+#picker,#paging{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:flex-end;margin-bottom:12px}
+#picker label{display:grid;gap:4px;font-size:13px;font-weight:600}
+#picker[hidden],#paging[hidden]{display:none}
+#rangeError{color:#982d29}
+@media(max-width:600px){.ranges{width:100%}.ranges button{flex:1;padding:9px 5px;font-size:12px;white-space:nowrap}#picker{justify-content:start}}
+</style>
+<main><header><div><strong>LIFE LATESTadapt</strong><h1>Air &amp; soil monitoring</h1></div><div class="tools" style="align-items:center"><span id="stamp"></span><button id="refresh">↻ Refresh</button></div></header>
+<div class="bar"><span id="status" role="status">Loading measurements…</span><div class="ranges" role="group" aria-label="Time range">
+<button id="today">Last 24 h</button><button id="week">Week</button><button id="month">Month</button><button id="custom" aria-controls="picker" aria-expanded="false">Custom range</button></div></div>
+<div id="picker" hidden><label>From<input type="date" id="from" min="2000-01-01" max="2099-12-31"></label><label>To (inclusive)<input type="date" id="to" min="2000-01-01" max="2099-12-31"></label><button id="apply">Apply</button><span id="rangeError" role="alert"></span></div>
+<div id="paging" hidden><button id="prev">← Earlier</button><button id="next">Later →</button></div>
+<p id="note"></p>
+<div class="grid" id="metrics"></div>
+<div class="bar"><h2>Measurement trends</h2><small>Europe/Riga · Hover or tap for details · Use arrow keys after focusing a chart</small></div>
+<div class="grid" id="plots"></div>
+<div class="bar"><h2>Device health</h2><small>Battery and raw signal from each uplink</small></div>
+<div class="grid" id="health"></div>
+<section><div class="bar" style="margin-top:0"><h2>Measurement history</h2><div class="tools"><select id="device" aria-label="Sensor"><option value="air">Air · S31-CB</option><option value="soil" selected>Soil · SE01-NB</option></select><button id="csv">Show CSV</button></div></div><textarea hidden readonly id="textcsv" aria-label="CSV data" style="width:100%;height:130px"></textarea><div id="rows" class="scroll"></div></section>
+<p>Device timestamps shown in Riga time. A gap indicates missing measurements. Uplink times are estimated from battery readings.</p></main>
+<script>
+const WORKER_URL = 'https://lifelatestadapt-iot-api.markuss-siksna.workers.dev'
+const $=id=>document.getElementById(id), timeZone='Europe/Riga', df=new Intl.DateTimeFormat('sv-SE',{timeZone}),tf=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',second:'2-digit'}),date=t=>df.format(new Date(t)),clock=t=>tf.format(new Date(t)), keys=['air_temperature','air_humidity','soil_temperature','soil_moisture','soil_ec','dielectric_constant','battery','signal'],names=['Air temperature','Relative humidity','Soil temperature','Soil moisture','Conductivity','Dielectric constant','Battery','Signal'],units=['°C','%','°C','%','µS/cm','','V',''],colors=['#1971ba','#008a92','#bc591d','#17835a','#6a58b5','#906235'], digits=[1,1,2,2,0,1,3,0]
+let data={air:[],soil:[]},tableRows=[]
+const fmt=(v,j)=>Number.isFinite(v)?v.toFixed(digits[j]):'—', source=j=>j<2?'air':'soil'
+function chart(j){
+ const k=keys[j],c=colors[j],a=data[source(j)].filter(r=>Number.isFinite(r[k])),v=a.map(r=>r[k]),title='<h3><span class="dot" style="background:'+c+'"></span>'+names[j]+' '+units[j]+'</h3>'
+ if(!a.length)return '<article>'+title+'<p>No measurements in this period</p></article>'
+ let lo=Math.min(...v),hi=Math.max(...v),span=hi-lo||10**(-digits[j]),start=axisStart,end=axisEnd,x=t=>end===start?280:54+440*(t-start)/(end-start),y=n=>hi===lo?85:148-124*(n-lo)/span
+ let svg='<svg viewBox="0 0 520 191" tabindex="0" role="img" aria-label="'+names[j]+'">'
+ for(let n of hi===lo?[lo]:[lo,(lo+hi)/2,hi])svg+='<path stroke="#e1eae8" stroke-dasharray="4 4" d="M54 '+y(n)+'H494"/><text x="46" y="'+(y(n)+4)+'" text-anchor="end">'+n.toFixed(digits[j]+(span<=10**(-digits[j])?1:0))+'</text>'
+ let line='',dots='',prev
+ a.forEach((r,i)=>{let t=+new Date(r.time),xy=x(t)+' '+y(v[i]);line+=(!i||t-prev>(j<2?2700000:1350000)?'M':'L')+xy;prev=t;dots+='<circle cx="'+x(t)+'" cy="'+y(v[i])+'" r="'+(a.length>400?1:a.length>50?2:3.5)+'" fill="'+c+'" data-when="'+date(t)+' '+clock(t)+'" data-value="'+fmt(v[i],j)+' '+units[j]+'"></circle>'})
+ for(let f of end===start?[0]:[0,.25,.5,.75,1]){let t=start+(end-start)*f;svg+='<text x="'+x(t)+'" y="181" text-anchor="middle">'+(end-start>90000000?date(t).slice(5).split('-').reverse().join('/'):clock(t).slice(0,5))+'</text>'}
+ return '<article>'+title+svg+'<path d="'+line+'" stroke="'+c+'" stroke-width="2.4" fill="none"/>'+dots+'</svg><small>'+a.length+' readings · Min '+fmt(lo,j)+' · Max '+fmt(hi,j)+'</small></article>'
+}
+function table(){ $('textcsv').hidden=true;$('csv').textContent='Show CSV';
+ let d=$('device').value,idx=d==='air'?[0,1,6,7]:[2,3,4,5,6,7]
+ tableRows=[['Riga time','UTC',...idx.map(j=>names[j]+' '+units[j])],...data[d].slice().reverse().map(r=>[date(r.time)+' '+clock(r.time),new Date(r.time).toISOString(),...idx.map(j=>fmt(r[keys[j]],j))])]
+ $('rows').innerHTML='<table>'+tableRows.map((r,i)=>'<tr>'+r.map(v=>i?'<td>'+v+'</td>':'<th>'+v+'</th>').join('')+'</tr>').join('')+'</table>'
+ $('csv').disabled=tableRows.length<2
+}
+function draw(){
+ clearTip()
+ $('metrics').innerHTML=[0,1,2,3].map(j=>{let k=keys[j],r=data[source(j)].filter(r=>Number.isFinite(r[k])).at(-1);return '<article><h3>'+names[j]+'</h3><b style="color:'+colors[j]+'">'+fmt(r?.[k],j)+' <i>'+units[j]+'</i></b><small>'+(r?clock(r.time)+' · '+date(r.time):'Awaiting data')+'</small></article>'}).join('')
+ $('plots').innerHTML=[0,2,1,3,4,5].map(chart).join('')
+ $('health').innerHTML=['air','soil'].map(d=>{let r=data[d].filter(x=>x.battery!=null).at(-1);return '<article class="health"><h3>'+(d==='air'?'S31-CB · Air · 5142':'SE01-NB · Soil · 0525')+'</h3><p>'+fmt(r?.battery,6)+' V &nbsp; / &nbsp; Signal '+fmt(r?.signal,7)+'</p><small>'+(r?'Latest uplink in view · '+date(r.time)+' '+clock(r.time):'No uplink in view')+'</small></article>'}).join('');table()
+}
+const params=new URLSearchParams(location.search)
+const period=['24h','week','month','custom'].includes(params.get('range'))?params.get('range'):'week'
+const finish=Date.now(), D=86400000, custom=period==='custom'
+const meta={period,finish,start:finish-({'24h':1,week:7,month:30}[period]||1)*D}
+if(custom){
+ const valid=s=>/^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&iso(Date.parse(s))===s
+ function iso(t){return new Date(t).toISOString().slice(0,10)}
+ const a=params.get('from'),b=params.get('to')
+ if(!valid(a)||!valid(b)||a>b){
+   meta.reason='Invalid dates. Select another range.'
+   meta.first=meta.last=date(finish)
+ }else{
+   const max=Math.floor((Date.parse(b)-Date.parse(a))/(30*D))
+   const page=Math.min(max,Math.max(0,Math.floor(+params.get('page')||0)))
+   const first=Date.parse(a)+page*30*D
+   Object.assign(meta,{from:a,to:b,page,more:page<max,first:iso(first),last:iso(Math.min(first+29*D,Date.parse(b)))})
+ }
+}
+let stored={air:[],soil:[]}
+async function requestReadings(){
+ if(!meta.reason){
+  try{
+   const res=await fetch(WORKER_URL.replace(/\/$/,'')+'/readings?start='+axisStart+'&end='+axisEnd,{signal:AbortSignal.timeout(20000)})
+   if(!res.ok) throw Error(res.status===413?'Select a shorter date range.':'Worker returned HTTP '+res.status)
+   const result=await res.json()
+   if(!['air','soil'].every(k=>Array.isArray(result[k])&&result[k].every(r=>Object.values(r).every(Number.isFinite)))) throw Error('Invalid data')
+   stored=result
+  }catch(e){meta.reason='Unable to load measurements. '+e.message}
+ }
+ load()
+}
+function rigaStart(day){
+ let t=Date.parse(day+'T00:00:00Z')
+ for(let i=0;i<2;i++){
+  const local=Date.parse(date(t)+'T'+clock(t)+'Z')
+  t+=Date.parse(day+'T00:00:00Z')-local
+ }
+ return t
+}
+const axisStart=custom?rigaStart(meta.first):meta.start
+const axisEnd=custom?rigaStart(new Date(Date.parse(meta.last)+D).toISOString().slice(0,10)):meta.finish
+const presets={'24h':'today',week:'week',month:'month',custom:'custom'}
+const label=custom?meta.first+' – '+meta.last:({'24h':'Last 24 hours',week:'Last 7 days',month:'Last 30 days'})[meta.period]
+$('from').value=meta.from||date(axisStart)
+$('to').value=meta.to||date(axisEnd-1)
+let navigating=false
+function navigate(range,from,to,page=0){
+ if(navigating)return
+ navigating=true
+ $('status').textContent='Loading selected range…'
+ setTimeout(()=>{navigating=false},30000)
+ const target=new URL(location.href)
+ target.search=range==='custom'?new URLSearchParams({range,from,to,page}).toString():range==='week'?'':'?range='+range
+ location.assign(target.href)
+}
+function picker(open){
+ $('picker').hidden=!open
+ $('custom').setAttribute('aria-expanded',String(open))
+ $('rangeError').textContent=''
+}
+function load(){
+ for(const [key,id] of Object.entries(presets))$(id).setAttribute('aria-pressed',String(key===meta.period))
+ $('paging').hidden=!custom||(!meta.page&&!meta.more)
+ $('prev').disabled=!meta.page
+ $('next').disabled=!meta.more
+ for(const d of ['air','soil'])data[d]=stored[d].flat().filter(r=>r.time>=axisStart&&r.time<axisEnd).sort((a,b)=>a.time-b.time)
+ const count=data.air.length+data.soil.length
+ $('stamp').textContent=label
+ $('status').textContent=count?'Stored data · '+count+' readings':'No stored readings in this period'
+ $('status').className=count?'ok':''
+ const windowLabel=custom?meta.first+' – '+meta.last:date(axisStart)+' '+clock(axisStart).slice(0,5)+' – '+date(axisEnd)+' '+clock(axisEnd).slice(0,5)
+ $('note').textContent=windowLabel+' · Riga time'+(custom?(meta.page||meta.more?' · Showing one page of the range. CSV covers this page.':''):' · Refreshes every 15 min while visible')
+ if(meta.reason){
+  $('status').textContent=meta.reason
+  $('note').textContent='No partial results shown. Automatic refresh paused.'
+ }
+ draw()
+}
+$('device').onchange=table
+for(const range of ['24h','week','month'])$(presets[range]).onclick=()=>{
+ if(range===meta.period&&!meta.reason&&stored.air.length){picker(false);load();return}
+ navigate(range)
+}
+$('custom').onclick=()=>picker($('picker').hidden)
+$('apply').onclick=()=>{
+ const a=$('from').value,b=$('to').value
+ if(!a||!b||a>b||a<'2000-01-01'||b>'2099-12-31'){
+  $('rangeError').textContent='Choose valid dates with From on or before To.';return
+ }
+ navigate('custom',a,b)
+}
+$('prev').onclick=()=>navigate('custom',meta.from,meta.to,meta.page-1)
+$('next').onclick=()=>navigate('custom',meta.from,meta.to,meta.page+1)
+window.addEventListener('pageshow',e=>{navigating=false;if(e.persisted)load()})
+$('refresh').onclick=()=>{if(!navigating){navigating=true;location.reload()}}
+$('csv').onclick=()=>{
+ const box=$('textcsv')
+ box.hidden=!box.hidden
+ $('csv').textContent=box.hidden?'Show CSV':'Hide CSV'
+ box.value=tableRows.map(r=>r.map(v=>v==='—'?'':v).join(',')).join('\n')
+ if(!box.hidden){box.focus();box.select()}
+}
+const tip=document.createElement('div')
+tip.style.cssText='position:fixed;z-index:1000;pointer-events:none;background:#142f34;color:white;border-radius:9px;padding:9px 13px;font:13px/1.6 system-ui;white-space:pre-line;box-shadow:0 4px 16px #132f3433;max-width:85vw'
+tip.setAttribute('role','tooltip')
+tip.hidden=true
+document.body.appendChild(tip)
+let selected=null
+function clearTip(){
+ if(selected)selected.classList.remove('picked')
+ selected=null
+ tip.hidden=true
+}
+function showTip(svg,p){
+ if(!p)return clearTip()
+ if(selected!==p){
+  clearTip()
+  selected=p
+  p.classList.add('picked')
+ }
+ tip.textContent=svg.getAttribute('aria-label')+'   '+p.dataset.value+'\n'+p.dataset.when+'  Riga'
+ tip.hidden=false
+ const box=p.getBoundingClientRect()
+ const left=box.left+box.width/2-tip.offsetWidth/2
+ tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,left))+'px'
+ tip.style.top=(box.top>tip.offsetHeight+14?box.top-tip.offsetHeight-10:box.bottom+10)+'px'
+}
+function inspectReading(e){
+ const svg=e.target.closest('#plots svg')
+ if(!svg)return clearTip()
+ const rect=svg.getBoundingClientRect()
+ const x=(e.clientX-rect.left)*520/rect.width
+ const y=(e.clientY-rect.top)*191/rect.height
+ if(x<40||x>508||y<5||y>166)return clearTip()
+ let nearest=null,best=Infinity
+ const pts=svg._pts||(svg._pts=Array.from(svg.querySelectorAll('circle')))
+ let low=0,high=pts.length
+ while(low<high){let m=(low+high)>>1;if(+pts[m].getAttribute('cx')<x)low=m+1;else high=m}
+ for(const p of pts.slice(Math.max(0,low-6),low+6)){
+  const dx=Math.abs(Number(p.getAttribute('cx'))-x)
+  const dy=Math.abs(Number(p.getAttribute('cy'))-y)
+  const score=dx+Math.min(5,dy*.12)
+  if(score<best){nearest=p;best=score}
+ }
+ showTip(svg,nearest)
+}
+document.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')inspectReading(e)})
+document.addEventListener('pointerdown',inspectReading)
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')return clearTip()
+ const svg=e.target.closest('#plots svg')
+ if(!svg||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+ e.preventDefault()
+ const points=Array.from(svg.querySelectorAll('circle'))
+ let i=points.indexOf(selected)
+ if(e.key==='Home')i=0
+ else if(e.key==='End'||i<0)i=points.length-1
+ else i+=e.key==='ArrowRight'?1:-1
+ showTip(svg,points[Math.max(0,Math.min(points.length-1,i))])
+})
+document.addEventListener('focusout',clearTip)
+document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')clearTip()})
+window.addEventListener('scroll',clearTip,true)
+window.addEventListener('blur',clearTip)
+window.addEventListener('resize',clearTip)
+
+requestReadings()
+setInterval(()=>{if(!document.hidden&&!custom&&$('picker').hidden)location.reload()},900000)
+</script></html>
