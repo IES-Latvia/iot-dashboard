@@ -82,7 +82,36 @@ button:disabled{opacity:.55;cursor:default}
 <div class="bar"><h2>Device health</h2><small>Battery and raw signal from each uplink</small></div>
 <div class="grid" id="health"></div>
 <section><div class="bar" style="margin-top:0"><h2 id="historyTitle">Measurement history</h2><div class="tools"><select id="device" aria-label="Sensor"><option value="air">Air</option><option value="soil" selected>Soil</option></select><button id="csv" disabled>Download full CSV</button></div></div><div id="rows" class="scroll"></div></section>
-<p>Device timestamps shown in Riga time. A gap indicates missing measurements. Uplink times are estimated from battery readings.</p></main>
+<p>Device timestamps shown in Riga time. A gap indicates missing measurements. Uplink times are estimated from battery readings.</p><footer style="text-align:right"><button id="cfOpen" aria-haspopup="dialog" type="button">☁  Cloudflare usage</button></footer>
+<dialog id="cfPanel" aria-labelledby="cfTitle">
+<div class="cfInside">
+<button id="cfClose" aria-label="Close usage">×</button>
+<small>FREE PLAN · ACCOUNT TOTALS</small>
+<h2 id="cfTitle">Cloudflare usage</h2>
+<div id="cfClock"></div>
+<div id="cfRows" aria-live="polite"></div>
+<div id="cfTime"></div>
+<div class="cfHint">Analytics may lag. Daily estimates assume the same pace until midnight UTC. Storage does not reset. Account storage sums today’s reported peaks per database.</div>
+</div></dialog>
+<style>
+#cfOpen,#cfClose{background:transparent;color:#54656b;border:none;font:500 13px system-ui;cursor:pointer;padding:9px}
+#cfOpen:hover,#cfClose:hover{background:#eae7fa;color:#443879}
+#cfPanel{width:min(490px,94vw);max-height:90dvh;padding:0;border:0;border-radius:20px;color:#142f34;box-shadow:0 16px 70px #12203942;font:14px system-ui}
+#cfPanel::backdrop{background:#15243e66}
+.cfInside{padding:clamp(16px,5vw,28px);border-top:5px solid #6255a3}
+#cfPanel small{color:#6255a3;letter-spacing:1px;font-weight:700}
+#cfTitle{margin:4px 0;font-size:23px}
+#cfClose{float:right;font-size:23px;line-height:1;border-radius:9px}
+#cfClock,#cfTime,.cfHint,.cfDetail{font-size:12px;color:#50626b;line-height:1.55}
+#cfRows{margin:18px 0}
+.cfRow{margin:16px 0}
+.cfRow b{display:flex;justify-content:space-between;gap:6px}
+.cfTrack{background:#e9efee;height:7px;border-radius:7px;overflow:hidden;margin:6px 0}
+.cfTrack i{display:block;height:100%;border-radius:7px}
+#cfTime{padding-top:12px;border-top:1px solid #dee5e4;font-weight:650}
+.cfHint{margin-top:5px}
+</style>
+</main>
 <script>
 const WORKER_URL = 'https://lifelatestadapt-iot-api.markuss-siksna.workers.dev'
 const $=id=>document.getElementById(id), timeZone='Europe/Riga', df=new Intl.DateTimeFormat('sv-SE',{timeZone}),tf=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',second:'2-digit'}),date=t=>df.format(new Date(t)),clock=t=>tf.format(new Date(t)), keys=['air_temperature','air_humidity','soil_temperature','soil_moisture','soil_ec','dielectric_constant','battery','signal'],names=['Air temperature','Relative humidity','Soil temperature','Soil moisture','Conductivity','Dielectric constant','Battery','Signal'],units=['°C','%','°C','%','µS/cm','','V',''],colors=['#1971ba','#008a92','#bc591d','#17835a','#6a58b5','#906235'], digits=[1,1,2,2,0,1,3,0]
@@ -468,4 +497,71 @@ function poll(){
 }
 setInterval(poll,900000)
 document.addEventListener('visibilitychange',poll)
-</script></html>
+</script><script>
+(()=>{
+ const el=id=>document.getElementById(id)
+ const modal=el('cfPanel'), rows=el('cfRows')
+ let snapshot,timer,busy=false,retry=0
+ const fields=[
+  ['requests','Worker requests',100000],
+  ['reads','D1 rows read',5000000],
+  ['writes','D1 rows written',100000],
+  ['database','Sensor database',500000000,true],
+  ['account','Account storage · estimate',5000000000,true]
+ ]
+ function render(data){
+   rows.replaceChildren()
+   const elapsed=86400000-(data.reset-data.updated)
+   for(const [key,title,limit,storage] of fields){
+     const n=data.metrics[key]
+     const row=document.createElement('div')
+     row.className='cfRow'
+     row.innerHTML='<b><span></span><span></span></b><div class="cfTrack"><i></i></div><div class="cfDetail"></div>'
+     rows.append(row)
+     const [label,percent]=row.querySelectorAll('span')
+     label.textContent=title
+     const fmt=x=>storage?(x/1e6).toLocaleString('en-GB',{maximumFractionDigits:2})+' MB':Math.round(x).toLocaleString('en-GB')
+     const detail=row.lastElementChild
+     if(!Number.isFinite(n)){
+       percent.textContent='Unavailable'
+       row.querySelector('.cfTrack').hidden=true
+       detail.textContent='No data reported · Limit '+fmt(limit)
+       continue
+     }
+     const pct=100*n/limit, bar=row.querySelector('i')
+     percent.textContent=pct>0&&pct<0.01?'<0.01%':pct.toFixed(2)+'%'
+     bar.style.width=Math.min(100,pct)+'%'
+     bar.style.background=pct>=90?'#c23948':pct>=75?'#da711b':pct>=50?'#d5a415':'#30a579'
+     detail.textContent=fmt(n)+' / '+fmt(limit)+' · '+fmt(Math.max(0,limit-n))+' left'
+     if(!storage && elapsed>=900000)detail.append(document.createElement('br'),'Estimated by reset · '+fmt(n*86400000/elapsed))
+   }
+   el('cfTime').textContent='Checked '+new Date(data.updated).toLocaleString('en-GB',{timeZone:'Europe/Riga'})+' · Riga'
+ }
+ async function tick(){
+   if(!modal.open)return
+   const now=Date.now(),reset=(Math.floor(now/86400000)+1)*86400000
+   el('cfClock').textContent='Daily limits reset in '+new Date(reset-now).toISOString().slice(11,19)+' · 00:00 UTC'
+   if(busy||now<retry||document.hidden)return
+   if(snapshot && now<Math.min(snapshot.expires,snapshot.reset))return
+   busy=true
+   rows.textContent='Checking usage…'
+   el('cfTime').textContent=''
+   try{
+     const response=await fetch(WORKER_URL+'/usage',{cache:'no-store',signal:AbortSignal.timeout(12000)})
+     if(!response.ok)throw Error()
+     const data=await response.json()
+     if(!data.metrics||!Number.isFinite(data.expires)||data.reset<=now)throw Error()
+     render(data)
+     snapshot=data
+   }catch{
+     rows.textContent='Usage unavailable. Retrying in one minute.'
+     retry=Date.now()+60000
+   }finally{busy=false}
+ }
+ el('cfOpen').onclick=()=>{modal.showModal();tick();timer=setInterval(tick,1000)}
+ el('cfClose').onclick=()=>modal.close()
+ modal.onclick=e=>{if(e.target===modal)modal.close()}
+ modal.onclose=()=>clearInterval(timer)
+})()
+</script>
+</html>
