@@ -82,7 +82,10 @@ button:disabled{opacity:.55;cursor:default}
 <div class="bar"><h2>Device health</h2><small>Battery and raw signal from each uplink</small></div>
 <div class="grid" id="health"></div>
 <section><div class="bar" style="margin-top:0"><h2 id="historyTitle">Measurement history</h2><div class="tools"><select id="device" aria-label="Sensor"><option value="air">Air</option><option value="soil" selected>Soil</option></select><button id="csv" disabled>Download full CSV</button></div></div><div id="rows" class="scroll"></div></section>
-<p>Device timestamps shown in Riga time. A gap indicates missing measurements. Uplink times are estimated from battery readings.</p><footer style="text-align:right"><button id="cfOpen" aria-haspopup="dialog" type="button">☁  Cloudflare usage</button></footer>
+<p>Device timestamps shown in Riga time. A gap indicates missing measurements. Uplink times are estimated from battery readings.</p> 
+<footer class="dashboard-footer">
+  <span>© <span id="copyrightYear">2026</span> Institute for Environmental Solutions</span>
+  <button id="cfOpen" aria-haspopup="dialog" type="button">☁  Cloudflare usage</button></footer>
 <dialog id="cfPanel" aria-labelledby="cfTitle">
 <div class="cfInside">
 <button id="cfClose" aria-label="Close usage">×</button>
@@ -94,6 +97,8 @@ button:disabled{opacity:.55;cursor:default}
 <div class="cfHint">Analytics may lag. Daily estimates assume the same pace until midnight UTC. Storage does not reset. Account storage sums today’s reported peaks per database.</div>
 </div></dialog>
 <style>
+.dashboard-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:20px;padding-top:12px;border-top:1px solid #d1dedb;color:#50626b;font-size:13px;line-height:1.55}
+@media(max-width:600px){.dashboard-footer{flex-direction:column;text-align:center}}
 #cfOpen,#cfClose{background:transparent;color:#54656b;border:none;font:500 13px system-ui;cursor:pointer;padding:9px}
 #cfOpen:hover,#cfClose:hover{background:#eae7fa;color:#443879}
 #cfPanel{width:min(490px,94vw);max-height:90dvh;padding:0;border:0;border-radius:20px;color:#142f34;box-shadow:0 16px 70px #12203942;font:14px system-ui}
@@ -113,6 +118,7 @@ button:disabled{opacity:.55;cursor:default}
 </style>
 </main>
 <script>
+document.getElementById('copyrightYear').textContent = new Date().toLocaleDateString('en-GB',{year:'numeric',timeZone:'Europe/Riga'})
 const WORKER_URL = 'https://lifelatestadapt-iot-api.markuss-siksna.workers.dev'
 const $=id=>document.getElementById(id), timeZone='Europe/Riga', df=new Intl.DateTimeFormat('sv-SE',{timeZone}),tf=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',second:'2-digit'}),date=t=>df.format(new Date(t)),clock=t=>tf.format(new Date(t)), keys=['air_temperature','air_humidity','soil_temperature','soil_moisture','soil_ec','dielectric_constant','battery','signal'],names=['Air temperature','Relative humidity','Soil temperature','Soil moisture','Conductivity','Dielectric constant','Battery','Signal'],units=['°C','%','°C','%','µS/cm','','V',''],colors=['#1971ba','#008a92','#bc591d','#17835a','#6a58b5','#906235'], digits=[1,1,2,2,0,1,3,0]
 let data={air:[],soil:[]}
